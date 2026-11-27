@@ -15,6 +15,7 @@ import br.com.pontedobem.entity.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -41,7 +42,13 @@ public class BeneficiarioService {
     }
 
     public List<Beneficiario> listarTodos(){
-        return this.beneficiarioRepository.findByAtivoTrue();
+        return this.beneficiarioRepository.findByAtivoTrue()
+                .stream()
+                .sorted(Comparator
+                        .comparingInt((Beneficiario b) -> b.getNivelPrioridade().getPeso())
+                        .reversed()
+                        .thenComparing(Beneficiario::getNome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     public Beneficiario buscarPorId(Long id){
@@ -106,6 +113,8 @@ public class BeneficiarioService {
                 tipoBeneficiario
         );
 
+        beneficiario.setNivelPrioridade(dto.getNivelPrioridade());
+
         usuarioService.criarUsuarioProvisorioParaPessoa(
                 beneficiario,
                 PerfilUsuario.BENEFICIARIO
@@ -146,6 +155,9 @@ public class BeneficiarioService {
         beneficiario.setEmail(dto.getEmail());
         beneficiario.setEndereco(dto.getEndereco());
         beneficiario.setTipoBeneficiario(tipoBeneficiario);
+        if (dto.getNivelPrioridade() != null) {
+            beneficiario.setNivelPrioridade(dto.getNivelPrioridade());
+        }
 
         if (usuarioVinculado != null) {
             usuarioVinculado.setNome(dto.getNome());

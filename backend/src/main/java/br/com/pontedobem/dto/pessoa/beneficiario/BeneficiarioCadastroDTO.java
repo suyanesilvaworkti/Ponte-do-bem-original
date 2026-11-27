@@ -1,6 +1,7 @@
 
 package br.com.pontedobem.dto.pessoa.beneficiario;
 
+import br.com.pontedobem.enums.NivelPrioridade;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,6 +30,8 @@ public class BeneficiarioCadastroDTO {
     @NotNull(message = "Tipo de beneficiário é obrigatório")
     @Positive(message = "Informe um ID de tipo de beneficiário válido")
     private Long tipoBeneficiarioId;
+
+    private NivelPrioridade nivelPrioridade;
 
     public BeneficiarioCadastroDTO() {}
 
@@ -66,6 +69,14 @@ public class BeneficiarioCadastroDTO {
 
     public void setEndereco(String endereco) {
         this.endereco = endereco;
+    }
+
+    public NivelPrioridade getNivelPrioridade() {
+        return nivelPrioridade;
+    }
+
+    public void setNivelPrioridade(NivelPrioridade nivelPrioridade) {
+        this.nivelPrioridade = nivelPrioridade;
     }
 
     public void setTipoBeneficiarioId(Long tipoBeneficiarioId) {

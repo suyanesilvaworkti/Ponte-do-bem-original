@@ -1,6 +1,6 @@
 package br.com.pontedobem.entity;
 
-import br.com.pontedobem.enums.StatusSolicitação;
+import br.com.pontedobem.enums.StatusSolicitacao;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -48,7 +48,7 @@ public class Solicitacao {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sco_status", nullable = false, length = 40)
-    private StatusSolicitação status = StatusSolicitação.PENDENTE;
+    private StatusSolicitacao status = StatusSolicitacao.PENDENTE;
 
     protected Solicitacao() {
     }
@@ -63,13 +63,13 @@ public class Solicitacao {
         this.item = item;
         this.quantidadeSolicitada = quantidadeSolicitada;
         this.justificativa = justificativa;
-        this.status = StatusSolicitação.PENDENTE;
+        this.status = StatusSolicitacao.PENDENTE;
     }
 
     @PrePersist
     protected void prePersist() {
         if (this.status == null) {
-            this.status = StatusSolicitação.PENDENTE;
+            this.status = StatusSolicitacao.PENDENTE;
         }
     }
 
@@ -93,7 +93,7 @@ public class Solicitacao {
         return justificativa;
     }
 
-    public StatusSolicitação getStatus() {
+    public StatusSolicitacao getStatus() {
         return status;
     }
 
@@ -102,12 +102,16 @@ public class Solicitacao {
     }
 
     public void aprovar() {
-        this.status = StatusSolicitação.APROVADA;
+        this.status = StatusSolicitacao.APROVADA;
         this.motivoRecusa = null;
     }
 
+    public void atender() {
+        this.status = StatusSolicitacao.ATENDIDA;
+    }
+
     public void recusar(String motivoRecusa) {
-        this.status = StatusSolicitação.RECUSADA;
+        this.status = StatusSolicitacao.RECUSADA;
         this.motivoRecusa = motivoRecusa;
     }
 }

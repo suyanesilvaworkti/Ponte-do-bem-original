@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { beneficiariesApi, itemDonationsApi, solicitationsApi, type Beneficiary, type ItemDoacao, type Solicitacao } from "../services/api";
+import { beneficiariesApi, deliveriesApi, itemDonationsApi, priorityLabels, solicitationsApi, type Beneficiary, type ItemDoacao, type Solicitacao } from "../services/api";
 
 const statusLabels: Record<Solicitacao["status"], string> = {
   PENDENTE: "Pendente",
@@ -87,6 +87,21 @@ export function SolicitacaoPage({ perfil }: { perfil: string }) {
     }
   }
 
+  async function concluir(item: Solicitacao) {
+    const observacoes = window.prompt(`Concluir a entrega de ${item.itemNome}? Informe observações (opcional).`);
+    if (observacoes === null) return;
+    setError("");
+    setDecidingId(item.id);
+    try {
+      await deliveriesApi.complete(item.id, observacoes.trim() || undefined);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível concluir a entrega.");
+    } finally {
+      setDecidingId(null);
+    }
+  }
+
   async function reject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rejecting) return;
@@ -123,10 +138,10 @@ export function SolicitacaoPage({ perfil }: { perfil: string }) {
       <div className="border-b px-5 py-4 text-sm font-semibold">{solicitacoes.length} solicitações</div>
       {busy ? <p className="p-8 text-sm text-[#858a80]">Carregando…</p> : solicitacoes.length ? solicitacoes.map((item) => <article key={item.id} className="border-b p-4 last:border-0">
         <div className="flex flex-wrap items-center gap-2"><strong className="flex-1 text-sm">{item.itemNome} · {item.quantidadeSolicitada} un.</strong><span className={`rounded-full px-2.5 py-1 text-xs ${item.status === "PENDENTE" ? "bg-amber-50 text-amber-800" : item.status === "RECUSADA" ? "bg-red-50 text-red-700" : "bg-[#edf4eb] text-[#397248]"}`}>{statusLabels[item.status]}</span></div>
-        {isAdmin && <p className="mt-1 text-xs text-[#858a80]">Beneficiário: {item.beneficiarioNome}</p>}
+        {isAdmin && <p className="mt-1 text-xs text-[#858a80]">Beneficiário: {item.beneficiarioNome} · Prioridade {priorityLabels[item.beneficiarioPrioridade]}</p>}
         <p className="mt-2 whitespace-pre-wrap text-sm text-[#596056]">{item.justificativa}</p>
         {item.status === "RECUSADA" && item.motivoRecusa && <p className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800"><strong>Motivo da recusa:</strong> {item.motivoRecusa}</p>}
-        <div className="mt-3 flex gap-2"><button onClick={() => setDetails(item)} className="rounded-lg border px-3 py-2 text-xs">Detalhes</button>{isAdmin && item.status === "PENDENTE" && <><button disabled={decidingId === item.id} onClick={() => void approve(item)} className="rounded-lg bg-[#397248] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{decidingId === item.id ? "Salvando…" : "Aprovar"}</button><button disabled={decidingId === item.id} onClick={() => { setRejecting(item); setRejectReason(""); }} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-50">Recusar</button></>}</div>
+        <div className="mt-3 flex gap-2"><button onClick={() => setDetails(item)} className="rounded-lg border px-3 py-2 text-xs">Detalhes</button>{isAdmin && item.status === "PENDENTE" && <><button disabled={decidingId === item.id} onClick={() => void approve(item)} className="rounded-lg bg-[#397248] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{decidingId === item.id ? "Salvando…" : "Aprovar"}</button><button disabled={decidingId === item.id} onClick={() => { setRejecting(item); setRejectReason(""); }} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-50">Recusar</button></>}{isAdmin && item.status === "APROVADA" && <button disabled={decidingId === item.id} onClick={() => void concluir(item)} className="rounded-lg bg-[#397248] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{decidingId === item.id ? "Salvando…" : "Concluir entrega"}</button>}</div>
       </article>) : <p className="p-8 text-center text-sm text-[#858a80]">Ainda não há solicitações.</p>}
     </div>
     {details && <div className="fixed inset-0 z-40 grid place-items-center bg-black/40 p-4"><section role="dialog" aria-modal="true" aria-label={`Detalhes da solicitação de ${details.itemNome}`} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6"><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Detalhes da solicitação</h3><span className={`rounded-full px-2.5 py-1 text-xs ${details.status === "PENDENTE" ? "bg-amber-50 text-amber-800" : details.status === "RECUSADA" ? "bg-red-50 text-red-700" : "bg-[#edf4eb] text-[#397248]"}`}>{statusLabels[details.status]}</span></div><dl className="space-y-3"><div><dt className="text-xs text-[#858a80]">Beneficiário</dt><dd className="mt-1 text-sm">{details.beneficiarioNome}</dd></div><div><dt className="text-xs text-[#858a80]">Item solicitado</dt><dd className="mt-1 text-sm">{details.itemNome} · {details.quantidadeSolicitada} un.</dd></div><div><dt className="text-xs text-[#858a80]">Justificativa</dt><dd className="mt-1 whitespace-pre-wrap text-sm">{details.justificativa}</dd></div>{details.motivoRecusa && <div className="rounded-lg bg-red-50 p-3"><dt className="text-xs font-semibold text-red-800">Motivo da recusa</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-red-800">{details.motivoRecusa}</dd></div>}</dl><div className="flex justify-end"><button onClick={() => setDetails(null)} className="rounded-xl border px-4 py-2 text-sm">Fechar</button></div></section></div>}

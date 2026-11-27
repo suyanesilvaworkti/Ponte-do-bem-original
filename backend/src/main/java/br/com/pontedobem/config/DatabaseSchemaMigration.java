@@ -109,6 +109,29 @@ public class DatabaseSchemaMigration {
         }
     }
 
+    @EventListener(ApplicationReadyEvent.class)
+    public void ajustarColunaStatusItemDoacao() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            DatabaseMetaData metaData = connection.getMetaData();
+            if (!metaData.getDatabaseProductName().toLowerCase().contains("mysql")) {
+                return;
+            }
+
+            if (tabelaExiste(metaData, connection.getCatalog(), "ido_item_doacao")
+                    && colunaExiste(
+                            metaData,
+                            connection.getCatalog(),
+                            "ido_item_doacao",
+                            "ido_status"
+                    )) {
+                jdbcTemplate.execute(
+                        "ALTER TABLE ido_item_doacao "
+                                + "MODIFY COLUMN ido_status VARCHAR(30) NOT NULL"
+                );
+            }
+        }
+    }
+
     private boolean tabelaExiste(
             DatabaseMetaData metaData,
             String catalog,

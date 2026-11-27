@@ -8,5 +8,5 @@ export const navigation: NavigationItem[] = [
   { label: "Doadores", icon: HeartHandshake, available: true },
   { label: "Itens", icon: Package, available: true },
   { label: "Solicitações", icon: ClipboardList, available: true },
-  { label: "Doações efetivadas", icon: HandHeart, available: false },
+  { label: "Doações efetivadas", icon: HandHeart, available: true },
 ];

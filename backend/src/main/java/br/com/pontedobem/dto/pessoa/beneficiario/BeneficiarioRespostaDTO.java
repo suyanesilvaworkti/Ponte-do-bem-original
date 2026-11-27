@@ -1,6 +1,7 @@
 package br.com.pontedobem.dto.pessoa.beneficiario;
 
 import br.com.pontedobem.entity.Beneficiario;
+import br.com.pontedobem.enums.NivelPrioridade;
 
 public class BeneficiarioRespostaDTO {
 
@@ -12,6 +13,7 @@ public class BeneficiarioRespostaDTO {
     private Long tipoBeneficiarioId;
     private String tipoBeneficiarioNome;
     private boolean ativo;
+    private NivelPrioridade nivelPrioridade;
 
     public BeneficiarioRespostaDTO(Beneficiario beneficiario){
         var tipoBeneficiario = beneficiario.getTipoBeneficiario();
@@ -24,6 +26,7 @@ public class BeneficiarioRespostaDTO {
         this.tipoBeneficiarioId = tipoBeneficiario == null ? null : tipoBeneficiario.getId();
         this.tipoBeneficiarioNome = tipoBeneficiario == null ? null : tipoBeneficiario.getNome();
         this.ativo = beneficiario.isAtivo();
+        this.nivelPrioridade = beneficiario.getNivelPrioridade();
     }
 
     public Long getId() {
@@ -52,6 +55,10 @@ public class BeneficiarioRespostaDTO {
 
     public String getTipoBeneficiarioNome() {
         return tipoBeneficiarioNome;
+    }
+
+    public NivelPrioridade getNivelPrioridade() {
+        return nivelPrioridade;
     }
 
     public boolean isAtivo() {

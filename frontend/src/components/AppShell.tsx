@@ -19,7 +19,7 @@ export function AppShell({ page, isMobileMenuOpen, user, onLogout, onNavigate, o
     if (!available) return true;
     if (user.perfil === "ADMIN") return true;
     if (label === "Tipos de beneficiário") return user.perfil === "BENEFICIARIO";
-    return user.perfil === "DOADOR" ? label === "Visão geral" || label === "Doadores" || label === "Itens" : label === "Visão geral" || label === "Beneficiários" || label === "Itens" || label === "Solicitações";
+    return user.perfil === "DOADOR" ? label === "Visão geral" || label === "Doadores" || label === "Itens" || label === "Doações efetivadas" : label === "Visão geral" || label === "Beneficiários" || label === "Itens" || label === "Solicitações" || label === "Doações efetivadas";
   });
   return <div className="min-h-screen bg-[#f7f8f5] text-[#20251f]">
     <aside className={`fixed inset-y-0 left-0 z-30 flex w-[260px] flex-col border-r border-[#e9ebe5] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>

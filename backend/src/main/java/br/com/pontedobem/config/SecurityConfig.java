@@ -86,10 +86,18 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "DOADOR")
                         .requestMatchers(HttpMethod.GET, "/api/itens-doacao/**")
                         .hasAnyRole("ADMIN", "DOADOR", "BENEFICIARIO")
-                        .requestMatchers(HttpMethod.POST, "/api/solicitacoes/*/aprovar", "/api/solicitacoes/*/recusar")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/solicitacoes/*/aprovar",
+                                "/api/solicitacoes/*/recusar",
+                                "/api/solicitacoes/*/concluir-entrega")
                         .hasRole("ADMIN")
                         .requestMatchers("/api/itens-doacao/**")
                         .hasAnyRole("ADMIN", "DOADOR")
+                        .requestMatchers(HttpMethod.GET, "/api/doacoes-efetivadas")
+                        .hasAnyRole("ADMIN", "DOADOR", "BENEFICIARIO")
+                        .requestMatchers("/api/relatorios/**")
+                        .hasRole("ADMIN")
                         .requestMatchers("/api/solicitacoes/**")
                         .hasAnyRole("ADMIN", "BENEFICIARIO")
                         .anyRequest().access(this::autorizarRotaAutenticada))

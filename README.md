@@ -46,6 +46,9 @@ MYSQL_DATABASE=ponte_do_bem
 MYSQL_USER=ponte_user
 MYSQL_PASSWORD=uma-senha-segura
 JWT_SECRET=<chave-base64-gerada>
+ADMIN_NOME=Administrador
+ADMIN_EMAIL=admin@pontedobem.local
+ADMIN_PASSWORD=uma-senha-segura
 ```
 
 Gere uma chave JWT compatível com o tamanho mínimo exigido pela API:
@@ -58,6 +61,9 @@ Copie o resultado para `JWT_SECRET` no `.env`. A chave deve ser mantida
 privada e consistente entre reinicializações da API.
 
 O arquivo `.env` não deve ser commitado, pois pode conter credenciais.
+
+Na primeira inicialização, se ainda não existir um ADMIN, a API cria o
+administrador com `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 8 caracteres).
 
 ## Iniciar tudo com Docker Compose
 
@@ -193,8 +199,8 @@ cd backend
 - Login e criação de conta pela API, com sessão JWT.
 - CRUD de beneficiários, doadores e tipos de beneficiário conforme os
   endpoints disponíveis no backend. A remoção usa a desativação lógica da API.
-- Telas de itens, solicitações e doações efetivadas com os campos previstos,
-  aguardando a implementação dos endpoints desses recursos no backend.
+- Itens (com filtros e status), solicitações, aprovação, conclusão de entrega,
+  doações efetivadas e relatório resumido, todos integrados à API.
 - Interface responsiva. As telas não exibem cadastros fictícios.
 
 ## Equipe

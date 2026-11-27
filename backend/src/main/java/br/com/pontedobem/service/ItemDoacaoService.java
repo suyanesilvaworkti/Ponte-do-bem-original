@@ -3,6 +3,7 @@ package br.com.pontedobem.service;
 import br.com.pontedobem.dto.doacoes.itemDoacoes.ItemDoacaoCadastroDTO;
 import br.com.pontedobem.entity.Doador;
 import br.com.pontedobem.entity.ItemDoacao;
+import br.com.pontedobem.enums.CategoriaItem;
 import br.com.pontedobem.enums.StatusItemDoacao;
 import br.com.pontedobem.exception.RecursoNaoEncontradoException;
 import br.com.pontedobem.exception.RegraNegocioException;
@@ -33,10 +34,27 @@ public class ItemDoacaoService {
         return itemDoacaoRepository.findByAtivoTrue();
     }
 
+    public List<ItemDoacao> listarDisponiveis(CategoriaItem categoria) {
+        return listarDisponiveis().stream()
+                .filter(item -> categoria == null || item.getCategoriaItem() == categoria)
+                .toList();
+    }
+
     public List<ItemDoacao> listarDisponiveis() {
         return itemDoacaoRepository.findByStatusAndAtivoTrue(
                 StatusItemDoacao.DISPONIVEL
         );
+    }
+
+    public List<ItemDoacao> listarParaGerenciamento(
+            Authentication authentication,
+            CategoriaItem categoria,
+            StatusItemDoacao status
+    ) {
+        return listarParaGerenciamento(authentication).stream()
+                .filter(item -> categoria == null || item.getCategoriaItem() == categoria)
+                .filter(item -> status == null || item.getStatus() == status)
+                .toList();
     }
 
     public List<ItemDoacao> listarParaGerenciamento(Authentication authentication) {
@@ -134,6 +152,25 @@ public class ItemDoacaoService {
         itemDoacao.setAtivo(false);
         itemDoacao.setStatus(StatusItemDoacao.INATIVO);
         itemDoacaoRepository.save(itemDoacao);
+    }
+
+    @Transactional
+    public ItemDoacao atualizarStatus(
+            Long id,
+            StatusItemDoacao status,
+            Authentication authentication
+    ) {
+        if (status == null || status == StatusItemDoacao.INATIVO) {
+            throw new RegraNegocioException(
+                    "Informe um status válido: DISPONIVEL, RESERVADO, ENTREGUE ou CANCELADO."
+            );
+        }
+        ItemDoacao itemDoacao = buscarPorId(id);
+        if (!isAdmin(authentication)) {
+            validarProprietario(itemDoacao, buscarDoadorAutenticado(authentication));
+        }
+        itemDoacao.setStatus(status);
+        return itemDoacaoRepository.save(itemDoacao);
     }
 
     private Doador buscarDoadorAtivo(Long id) {

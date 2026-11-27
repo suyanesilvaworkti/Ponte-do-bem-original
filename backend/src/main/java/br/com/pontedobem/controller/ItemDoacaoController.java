@@ -2,13 +2,17 @@ package br.com.pontedobem.controller;
 
 import br.com.pontedobem.dto.doacoes.itemDoacoes.ItemDoacaoCadastroDTO;
 import br.com.pontedobem.dto.doacoes.itemDoacoes.ItemDoacaoRespostaDTO;
+import br.com.pontedobem.dto.doacoes.itemDoacoes.ItemDoacaoStatusDTO;
 import br.com.pontedobem.entity.ItemDoacao;
+import br.com.pontedobem.enums.CategoriaItem;
+import br.com.pontedobem.enums.StatusItemDoacao;
 import br.com.pontedobem.service.ItemDoacaoService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,9 +51,11 @@ public class ItemDoacaoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ItemDoacaoRespostaDTO>> listarDisponiveis() {
+    public ResponseEntity<List<ItemDoacaoRespostaDTO>> listarDisponiveis(
+            @RequestParam(required = false) CategoriaItem categoria
+    ) {
         List<ItemDoacaoRespostaDTO> resposta =
-                itemDoacaoService.listarDisponiveis()
+                itemDoacaoService.listarDisponiveis(categoria)
                         .stream()
                         .map(ItemDoacaoRespostaDTO::new)
                         .toList();
@@ -59,9 +65,11 @@ public class ItemDoacaoController {
 
     @GetMapping("/gerenciamento")
     public ResponseEntity<List<ItemDoacaoRespostaDTO>> listarParaGerenciamento(
+            @RequestParam(required = false) CategoriaItem categoria,
+            @RequestParam(required = false) StatusItemDoacao status,
             Authentication authentication
     ) {
-        return ResponseEntity.ok(itemDoacaoService.listarParaGerenciamento(authentication)
+        return ResponseEntity.ok(itemDoacaoService.listarParaGerenciamento(authentication, categoria, status)
                 .stream().map(ItemDoacaoRespostaDTO::new).toList());
     }
 
@@ -83,6 +91,17 @@ public class ItemDoacaoController {
         ItemDoacao itemDoacao =
                 itemDoacaoService.atualizarItemDoacao(id, dto, authentication);
 
+        return ResponseEntity.ok(new ItemDoacaoRespostaDTO(itemDoacao));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ItemDoacaoRespostaDTO> atualizarStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody ItemDoacaoStatusDTO dto,
+            Authentication authentication
+    ) {
+        ItemDoacao itemDoacao =
+                itemDoacaoService.atualizarStatus(id, dto.getStatus(), authentication);
         return ResponseEntity.ok(new ItemDoacaoRespostaDTO(itemDoacao));
     }
 

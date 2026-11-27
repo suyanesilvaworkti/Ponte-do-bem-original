@@ -12,3 +12,11 @@
 # Maven
 **/target/
 **/.idea/
+# Arquivos locais e temporarios
+.env
+**/node_modules/
+**/dist/
+**/__pycache__/
+*.pyc
+.DS_Store
+/aplicar_conclusao.py

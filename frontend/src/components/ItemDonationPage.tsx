@@ -12,7 +12,7 @@ const categories = [
 const conditions = [["NOVO", "Novo"], ["SEMINOVO", "Seminovo"], ["USADO_BOM_ESTADO", "Usado - bom estado"], ["USADO_ESTADO_REGULAR", "Usado - estado regular"]] as const;
 const categoryLabels = Object.fromEntries(categories) as Record<ItemDoacao["categoriaItem"], string>;
 const conditionLabels = Object.fromEntries(conditions) as Record<ItemDoacao["estadoConservacao"], string>;
-const statusLabels: Record<ItemDoacao["statusItemDoacao"], string> = { DISPONIVEL: "Disponível", RESERVADO: "Reservado", INATIVO: "Inativo" };
+const statusLabels: Record<ItemDoacao["statusItemDoacao"], string> = { DISPONIVEL: "Disponível", RESERVADO: "Reservado", ENTREGUE: "Entregue", CANCELADO: "Cancelado", INATIVO: "Inativo" };
 
 export function ItemDonationPage({ perfil, onNavigate }: { perfil: string; onNavigate: (page: Page) => void }) {
   const isAdmin = perfil === "ADMIN";
@@ -27,12 +27,14 @@ export function ItemDonationPage({ perfil, onNavigate }: { perfil: string; onNav
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const [details, setDetails] = useState<ItemDoacao | null>(null);
   const [detailsBusy, setDetailsBusy] = useState(false);
+  const [filterCategoria, setFilterCategoria] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
 
   async function load() {
     setBusy(true);
     setError("");
     try {
-      const listedItems = isBeneficiary ? await itemDonationsApi.list() : await itemDonationsApi.manage();
+      const listedItems = isBeneficiary ? await itemDonationsApi.list({ categoria: filterCategoria }) : await itemDonationsApi.manage({ categoria: filterCategoria, status: filterStatus });
       setItems(listedItems);
       setDonors(isAdmin ? await donorsApi.list() : []);
     } catch (e) {
@@ -42,7 +44,7 @@ export function ItemDonationPage({ perfil, onNavigate }: { perfil: string; onNav
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [filterCategoria, filterStatus]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,6 +90,15 @@ export function ItemDonationPage({ perfil, onNavigate }: { perfil: string; onNav
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível desativar o item."); }
   }
 
+  async function changeStatus(item: ItemDoacao, status: string) {
+    setError("");
+    try {
+      const updated = await itemDonationsApi.updateStatus(item.id, status as ItemDoacao["statusItemDoacao"]);
+      setItems((current) => current.map((row) => row.id === updated.id ? updated : row));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível atualizar o status.");
+    }
+  }
   function openNew() { setEditing(null); setFieldErrors([]); setError(""); setShowForm((current) => !current); }
   function openEdit(item: ItemDoacao) { setEditing(item); setFieldErrors([]); setError(""); setShowForm(true); }
   async function showDetails(id: number) { setDetailsBusy(true); setError(""); try { setDetails(await itemDonationsApi.get(id)); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar os detalhes do item."); } finally { setDetailsBusy(false); } }
@@ -105,12 +116,13 @@ export function ItemDonationPage({ perfil, onNavigate }: { perfil: string; onNav
       <textarea name="descricao" maxLength={2000} rows={4} placeholder="Descrição (opcional)" defaultValue={editing?.descricao ?? ""} className={`${inputClass} h-auto min-h-24 resize-y py-3 sm:col-span-2`}/>
       <div className="flex gap-2 sm:col-span-2"><button disabled={saving} className="rounded-xl bg-[#397248] px-4 py-2 text-sm font-semibold text-white">{saving ? "Salvando…" : editing ? "Atualizar item" : "Salvar item"}</button><button type="button" onClick={() => { setShowForm(false); setEditing(null); setFieldErrors([]); }} className="rounded-xl border px-4 py-2 text-sm">Cancelar</button></div>
     </form>}
+    <div className="mb-4 flex flex-wrap gap-2"><select aria-label="Filtrar por categoria" value={filterCategoria} onChange={(event) => setFilterCategoria(event.target.value)} className={inputClass}><option value="">Todas as categorias</option>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>{!isBeneficiary && <select aria-label="Filtrar por status" value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)} className={inputClass}><option value="">Todos os status</option>{Object.entries(statusLabels).filter(([value]) => value !== "INATIVO").map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</div>
     <div className="overflow-hidden rounded-2xl border bg-white"><div className="border-b px-5 py-4 text-sm font-semibold">{items.length} {isBeneficiary ? "itens disponíveis" : "itens ativos"}</div>
       {busy ? <p className="p-8 text-sm text-[#858a80]">Carregando…</p> : items.length ? items.map((item) => <article key={item.id} className="flex flex-wrap items-center gap-3 border-b p-4 last:border-0">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#edf3e9] text-xs font-semibold text-[#57805b]">{item.quantidade}x</div>
         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{item.nome}</strong><span className="rounded-full bg-[#edf4eb] px-2 py-1 text-[10px] font-semibold text-[#397248]">{statusLabels[item.statusItemDoacao]}</span></div><p className="mt-1 text-xs text-[#858a80]">{categoryLabels[item.categoriaItem]} · {conditionLabels[item.estadoConservacao]} · Doador: {item.doadorNome} · Cadastrado em {new Intl.DateTimeFormat("pt-BR").format(new Date(item.dataCadastro))}</p>{item.descricao && <p className="mt-1 max-w-3xl text-xs text-[#858a80]">{item.descricao}</p>}</div>
         <button onClick={() => void showDetails(item.id)} className="rounded-lg border px-3 py-2 text-xs">Detalhes</button>
-        {isBeneficiary ? <button onClick={() => onNavigate("Solicitações")} className="rounded-lg border px-3 py-2 text-xs font-semibold text-[#397248]">Criar solicitação</button> : <><button onClick={() => openEdit(item)} className="rounded-lg border px-3 py-2 text-xs">Editar</button><button onClick={() => void deactivate(item)} aria-label={`Desativar ${item.nome}`} className="rounded-lg border p-2 text-red-700"><Trash2 size={15}/></button></>}
+        {isBeneficiary ? <button onClick={() => onNavigate("Solicitações")} className="rounded-lg border px-3 py-2 text-xs font-semibold text-[#397248]">Criar solicitação</button> : <><select aria-label={`Alterar status de ${item.nome}`} value={item.statusItemDoacao} onChange={(event) => void changeStatus(item, event.target.value)} className="h-8 rounded-lg border border-[#e5e8e1] bg-white px-2 text-xs"><option value="DISPONIVEL">Disponível</option><option value="RESERVADO">Reservado</option><option value="ENTREGUE">Entregue</option><option value="CANCELADO">Cancelado</option></select><button onClick={() => openEdit(item)} className="rounded-lg border px-3 py-2 text-xs">Editar</button><button onClick={() => void deactivate(item)} aria-label={`Desativar ${item.nome}`} className="rounded-lg border p-2 text-red-700"><Trash2 size={15}/></button></>}
       </article>) : <p className="p-8 text-center text-sm text-[#858a80]">{isBeneficiary ? "Nenhum item disponível no momento." : "Nenhum item ativo cadastrado."}</p>}
     </div>
     {detailsBusy && <p role="status" className="mt-3 text-sm text-[#858a80]">Carregando detalhes…</p>}

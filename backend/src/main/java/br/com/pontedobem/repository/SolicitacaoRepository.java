@@ -1,6 +1,7 @@
 package br.com.pontedobem.repository;
 
 import br.com.pontedobem.entity.Solicitacao;
+import br.com.pontedobem.enums.StatusSolicitacao;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,13 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Long> 
 
     @EntityGraph(attributePaths = {"beneficiario", "item"})
     List<Solicitacao> findAllByOrderByIdDesc();
+
+    @Query("select coalesce(sum(s.quantidadeSolicitada), 0L) from Solicitacao s "
+            + "where s.item.id = :itemId and s.status = :status")
+    Long somarQuantidadePorItemEStatus(
+            @Param("itemId") Long itemId,
+            @Param("status") StatusSolicitacao status
+    );
 
     @EntityGraph(attributePaths = {"beneficiario", "item"})
     @Query("select s from Solicitacao s join s.beneficiario b join b.usuario u "

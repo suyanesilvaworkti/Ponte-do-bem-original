@@ -38,10 +38,12 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export interface LoginResponse { accessToken: string; tokenType: string; expiresIn: number }
 export interface User { id: number; nome: string; email: string; perfil: "ADMIN" | "DOADOR" | "BENEFICIARIO"; ativo: boolean; deveAlterarSenha: boolean }
-export interface Beneficiary { id: number; nome: string; telefone: string | null; email: string; endereco: string | null; tipoBeneficiarioId: number | null; tipoBeneficiarioNome: string | null; ativo: boolean }
+export type NivelPrioridade = "BAIXA" | "MEDIA" | "ALTA" | "URGENTE";
+export const priorityLabels: Record<NivelPrioridade, string> = { BAIXA: "Baixa", MEDIA: "Média", ALTA: "Alta", URGENTE: "Urgente" };
+export interface Beneficiary { id: number; nome: string; telefone: string | null; email: string; endereco: string | null; tipoBeneficiarioId: number | null; tipoBeneficiarioNome: string | null; nivelPrioridade: NivelPrioridade; ativo: boolean }
 export interface Donor { id: number; nome: string; telefone: string | null; email: string; endereco: string | null; ativo: boolean }
 export interface BeneficiaryType { id: number; nome: string; descricao: string; ativo: boolean }
-export type BeneficiaryPayload = Pick<Beneficiary, "nome" | "telefone" | "email" | "endereco" | "tipoBeneficiarioId">;
+export type BeneficiaryPayload = Pick<Beneficiary, "nome" | "telefone" | "email" | "endereco" | "tipoBeneficiarioId" | "nivelPrioridade">;
 export type DonorPayload = Pick<Donor, "nome" | "telefone" | "email" | "endereco">;
 
 export interface ItemDoacao {
@@ -52,7 +54,7 @@ export interface ItemDoacao {
   quantidade: number;
   estadoConservacao: "NOVO" | "SEMINOVO" | "USADO_BOM_ESTADO" | "USADO_ESTADO_REGULAR";
   dataCadastro: string;
-  statusItemDoacao: "DISPONIVEL" | "RESERVADO" | "INATIVO";
+  statusItemDoacao: "DISPONIVEL" | "RESERVADO" | "ENTREGUE" | "CANCELADO" | "INATIVO";
   ativo: boolean;
   doadorId: number;
   doadorNome: string;
@@ -62,6 +64,7 @@ export interface Solicitacao {
   id: number;
   beneficiarioId: number;
   beneficiarioNome: string;
+  beneficiarioPrioridade: NivelPrioridade;
   itemId: number;
   itemNome: string;
   quantidadeSolicitada: number;
@@ -71,6 +74,11 @@ export interface Solicitacao {
 }
 export type SolicitacaoPayload = Pick<Solicitacao, "itemId" | "quantidadeSolicitada" | "justificativa"> & { beneficiarioId?: number };
 export interface DoacaoEfetivada {
+  solicitacaoId: number;
+  itemNome: string;
+  doadorNome: string;
+  beneficiarioNome: string;
+  quantidade: number;
   id: number;
   itemId: number;
   doadorId: number;
@@ -105,10 +113,19 @@ export const beneficiaryTypesApi = {
   update: (id: number, body: { nome: string; descricao: string }) => request<BeneficiaryType>(`/tipos-beneficiarios/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deactivate: (id: number) => request<void>(`/tipos-beneficiarios/${id}`, { method: "DELETE" }),
 };
+export interface ItemFilters { categoria?: string; status?: string }
+const itemQuery = (filters: ItemFilters = {}) => {
+  const params = new URLSearchParams();
+  if (filters.categoria) params.set("categoria", filters.categoria);
+  if (filters.status) params.set("status", filters.status);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+};
 export const itemDonationsApi = {
-  list: () => request<ItemDoacao[]>("/itens-doacao"),
-  manage: () => request<ItemDoacao[]>("/itens-doacao/gerenciamento"),
+  list: (filters?: ItemFilters) => request<ItemDoacao[]>(`/itens-doacao${itemQuery(filters)}`),
+  manage: (filters?: ItemFilters) => request<ItemDoacao[]>(`/itens-doacao/gerenciamento${itemQuery(filters)}`),
   get: (id: number) => request<ItemDoacao>(`/itens-doacao/${id}`),
+  updateStatus: (id: number, status: ItemDoacao["statusItemDoacao"]) => request<ItemDoacao>(`/itens-doacao/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
   create: (body: ItemDoacaoPayload) => request<ItemDoacao>("/itens-doacao", { method: "POST", body: JSON.stringify(body) }),
   update: (id: number, body: ItemDoacaoPayload) => request<ItemDoacao>(`/itens-doacao/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deactivate: (id: number) => request<void>(`/itens-doacao/${id}`, { method: "DELETE" }),
@@ -118,6 +135,19 @@ export const solicitationsApi = {
   create: (body: SolicitacaoPayload) => request<Solicitacao>("/solicitacoes", { method: "POST", body: JSON.stringify(body) }),
   approve: (id: number) => request<Solicitacao>(`/solicitacoes/${id}/aprovar`, { method: "POST" }),
   reject: (id: number, motivoRecusa?: string) => request<Solicitacao>(`/solicitacoes/${id}/recusar`, { method: "POST", body: JSON.stringify({ motivoRecusa }) }),
+};
+
+export interface RelatorioResumo {
+  totalDoacoesEfetivadas: number;
+  totalUnidadesEntregues: number;
+  itensPorStatus: Record<string, number>;
+  solicitacoesPorStatus: Record<string, number>;
+  beneficiariosPrioritarios: { beneficiarioId: number; beneficiarioNome: string; nivelPrioridade: NivelPrioridade; solicitacoesPendentes: number }[];
+}
+export const deliveriesApi = {
+  list: () => request<DoacaoEfetivada[]>("/doacoes-efetivadas"),
+  complete: (id: number, observacoes?: string) => request<DoacaoEfetivada>(`/solicitacoes/${id}/concluir-entrega`, { method: "POST", body: JSON.stringify({ observacoes }) }),
+  report: () => request<RelatorioResumo>("/relatorios/resumo"),
 };
 
 export function userFromToken(token: string): Pick<User, "email" | "perfil" | "deveAlterarSenha"> | null {

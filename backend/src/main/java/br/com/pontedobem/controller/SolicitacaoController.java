@@ -2,6 +2,8 @@ package br.com.pontedobem.controller;
 
 import br.com.pontedobem.dto.solicitacao.SolicitacaoCadastroDTO;
 import br.com.pontedobem.dto.solicitacao.SolicitacaoRespostaDTO;
+import br.com.pontedobem.dto.doacoes.doacaoEfetivada.DoacaoEfetivadaRespostaDTO;
+import br.com.pontedobem.dto.solicitacao.SolicitacaoEntregaDTO;
 import br.com.pontedobem.dto.solicitacao.SolicitacaoRecusaDTO;
 import br.com.pontedobem.service.SolicitacaoService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,6 +50,15 @@ public class SolicitacaoController {
     @PostMapping("/{id}/aprovar")
     public ResponseEntity<SolicitacaoRespostaDTO> aprovar(@PathVariable Long id) {
         return ResponseEntity.ok(solicitacaoService.aprovar(id));
+    }
+
+    @PostMapping("/{id}/concluir-entrega")
+    public ResponseEntity<DoacaoEfetivadaRespostaDTO> concluirEntrega(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) SolicitacaoEntregaDTO dto
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(solicitacaoService.concluirEntrega(id, dto));
     }
 
     @PostMapping("/{id}/recusar")

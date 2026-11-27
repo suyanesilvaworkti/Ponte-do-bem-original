@@ -4,7 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { HomePage } from "./components/HomePage";
 import { PeoplePage } from "./components/PeoplePage";
 import { ItemDonationPage } from "./components/ItemDonationPage";
-import { FutureModulePage } from "./components/FutureModulePage";
+import { DoacoesEfetivadasPage } from "./components/DoacoesEfetivadasPage";
 import { SolicitacaoPage } from "./components/SolicitacaoPage";
 import { AlterarSenhaPage } from "./components/AlterarSenhaPage";
 import type { Page } from "./types";
@@ -38,7 +38,7 @@ function App() {
     {page === "Doadores" && <PeoplePage type="donors" canManagePeople={session.perfil === "ADMIN"}/>}
     {page === "Itens" && <ItemDonationPage perfil={session.perfil} onNavigate={navigate}/>}
     {page === "Solicitações" && <SolicitacaoPage perfil={session.perfil}/>}
-    {page === "Doações efetivadas" && <FutureModulePage page={page}/>}
+    {page === "Doações efetivadas" && <DoacoesEfetivadasPage perfil={session.perfil}/>}
   </AppShell>;
 }
 export default App;

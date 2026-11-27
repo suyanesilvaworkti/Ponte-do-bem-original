@@ -61,7 +61,7 @@ export function HomePage({ onNavigate, perfil }: { onNavigate: (page: Page) => v
     { page: "Doadores", title: "Doadores", description: "Consulte os cadastros da rede de doadores.", icon: HeartHandshake, ready: perfil === "ADMIN" || perfil === "DOADOR" },
     { page: "Itens", title: "Itens de doação", description: perfil === "BENEFICIARIO" ? "Veja os itens disponíveis para solicitar." : "Cadastre e acompanhe os itens de doação.", icon: Package, ready: true },
     { page: "Solicitações", title: "Solicitações", description: perfil === "ADMIN" ? "Revise, aprove ou recuse pedidos dos beneficiários." : "Peça itens e acompanhe as decisões da equipe.", icon: ClipboardList, ready: perfil !== "DOADOR" },
-    { page: "Doações efetivadas", title: "Doações efetivadas", description: "O backend ainda não oferece operações para registrar ou consultar entregas efetivadas.", icon: HandHeart, ready: false },
+    { page: "Doações efetivadas", title: "Doações efetivadas", description: perfil === "ADMIN" ? "Acompanhe as entregas concluídas e o relatório da rede." : "Consulte as entregas concluídas.", icon: HandHeart, ready: true },
   ];
 
   return <div className="space-y-8">
