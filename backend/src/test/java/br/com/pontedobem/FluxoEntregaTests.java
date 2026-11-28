@@ -69,6 +69,7 @@ class FluxoEntregaTests {
         );
         solicitacaoService.aprovar(primeira.getId());
         assertEquals(StatusItemDoacao.DISPONIVEL, item.getStatus());
+        assertEquals(5, item.getQuantidade().intValue());
 
         solicitacaoService.concluirEntrega(primeira.getId(), null);
         assertEquals(3, item.getQuantidade().intValue());
@@ -83,6 +84,7 @@ class FluxoEntregaTests {
         );
         solicitacaoService.aprovar(segunda.getId());
         assertEquals(StatusItemDoacao.RESERVADO, item.getStatus());
+        assertEquals(3, item.getQuantidade().intValue());
 
         assertThrows(RegraNegocioException.class, () ->
                 solicitacaoService.cadastrar(dto(beneficiario.getId(), item.getId(), 1), admin)
