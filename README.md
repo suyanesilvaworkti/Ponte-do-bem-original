@@ -3,92 +3,104 @@
 Sistema acadêmico para organização de doações e aproximação entre doadores e
 beneficiários em situação de vulnerabilidade.
 
-O projeto possui:
-
-- **API:** Java 21, Spring Boot, Spring Data JPA, Spring Security e MySQL.
+- **API:** Java 21, Spring Boot, Spring Data JPA, Spring Security e MySQL 8.4.
 - **Frontend:** React, TypeScript, Vite e Tailwind CSS.
-- **Ambiente completo:** Docker Compose com frontend, API e banco de dados.
+- **Execução recomendada:** Docker Compose, que inicia o frontend, a API e o banco.
 
-## Pré-requisitos
+## Início rápido com Docker
 
-Para executar o projeto completo, instale:
+Este é o caminho recomendado para quem está baixando o projeto pela primeira
+vez. Com Docker Compose, não é necessário instalar Java, Node.js ou MySQL na
+máquina.
 
-- [Git](https://git-scm.com/)
-- [Docker](https://docs.docker.com/get-docker/)
-- Docker Compose v2, incluído no Docker Desktop e nas versões atuais do Docker Engine.
+### 1. Instale e inicie o Docker
 
-Para executar os projetos fora do Docker, também serão necessários:
+Instale o [Docker Desktop](https://docs.docker.com/get-docker/) ou o Docker
+Engine com o plugin Docker Compose v2 e confirme que o serviço do Docker está
+em execução. O Git também é necessário para clonar o repositório.
 
-- Node.js 22 ou superior e npm
-- JDK 21
-- MySQL 8.4
+As portas `5173`, `8080` e `3306` precisam estar livres.
 
-## Primeiro acesso
+### 2. Baixe o projeto
 
-Clone o repositório e entre na pasta do projeto:
+Por Git:
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
-cd Ponte-do-Bem
+git clone https://github.com/suyanesilvaworkti/Ponte-do-bem-original.git
+cd Ponte-do-bem-original
 ```
 
-Crie o arquivo `.env` a partir do exemplo:
+Se baixou um arquivo ZIP, extraia-o e abra um terminal na pasta que contém
+`docker-compose.yaml`.
+
+### 3. Crie e configure o arquivo `.env`
+
+Na raiz do projeto, copie o arquivo de exemplo:
+
+Linux/macOS/Git Bash:
 
 ```bash
 cp .env_example .env
 ```
 
-Abra o `.env` e informe os valores do banco:
+Windows PowerShell:
 
-```env
-MYSQL_ROOT_PASSWORD=uma-senha-segura
-MYSQL_DATABASE=ponte_do_bem
-MYSQL_USER=ponte_user
-MYSQL_PASSWORD=uma-senha-segura
-JWT_SECRET=<chave-base64-gerada>
-ADMIN_NOME=Administrador
-ADMIN_EMAIL=admin@pontedobem.local
-ADMIN_PASSWORD=uma-senha-segura
+```powershell
+Copy-Item .env_example .env
 ```
 
-Gere uma chave JWT compatível com o tamanho mínimo exigido pela API:
+Edite o `.env` e substitua os valores de exemplo das senhas. Gere também uma
+chave JWT própria:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Copie o resultado para `JWT_SECRET` no `.env`. A chave deve ser mantida
-privada e consistente entre reinicializações da API.
+Cole o resultado em `JWT_SECRET`. Não compartilhe essa chave nem publique o
+arquivo `.env`; ele contém credenciais e não deve ser enviado ao Git.
 
-O arquivo `.env` não deve ser commitado, pois pode conter credenciais.
+No PowerShell, se o OpenSSL não estiver instalado, gere a chave com:
 
-Na primeira inicialização, se ainda não existir um ADMIN, a API cria o
-administrador com `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 8 caracteres).
-
-## Iniciar tudo com Docker Compose
-
-Esta é a forma recomendada para quem acabou de baixar o projeto. Na raiz do
-repositório, execute:
-
-```bash
-docker compose up --build
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()
 ```
 
-Na primeira execução, o Docker fará o download das imagens, instalará as
-dependências do frontend e compilará a aplicação. Depois, acesse:
+Configure, no mínimo, estes valores:
 
-- **Frontend:** http://localhost:5173
-- **API:** http://localhost:8080
-- **Health check:** http://localhost:8080/api/health
-- **Swagger UI:** http://localhost:8080/swagger-ui/index.html
+```dotenv
+MYSQL_ROOT_PASSWORD=uma-senha-forte-para-o-mysql
+MYSQL_DATABASE=ponte_do_bem
+MYSQL_USER=ponte_user
+MYSQL_PASSWORD=uma-outra-senha-forte
+JWT_SECRET=COLE_A_CHAVE_GERADA_AQUI
+ADMIN_NOME=Administrador
+ADMIN_EMAIL=admin@pontedobem.local
+ADMIN_PASSWORD=uma-senha-com-pelo-menos-8-caracteres
+```
 
-Para iniciar os containers em segundo plano:
+Use senhas diferentes para o MySQL e para o administrador. O arquivo
+`.env_example` contém valores de demonstração: troque-os antes de iniciar.
+
+### 4. Inicie os serviços
+
+Execute o comando na raiz do projeto:
 
 ```bash
 docker compose up --build -d
 ```
 
-Para acompanhar os logs:
+Na primeira execução, o Docker baixa as imagens, instala as dependências,
+compila o frontend e inicia os serviços. Confira se estão em execução:
+
+```bash
+docker compose ps
+```
+
+Se algum serviço não iniciar, consulte os logs:
 
 ```bash
 docker compose logs -f
@@ -100,53 +112,81 @@ Para acompanhar apenas a API:
 docker compose logs -f backend
 ```
 
-Para parar os serviços:
+O comando de logs pode ser encerrado com `Ctrl+C` sem parar os containers.
+
+### 5. Acesse o sistema
+
+- **Aplicação:** http://localhost:5173
+- **API:** http://localhost:8080
+- **Verificação da API:** http://localhost:8080/api/health
+- **Documentação da API (Swagger):** http://localhost:8080/swagger-ui/index.html
+
+Na tela inicial, entre com o e-mail e a senha definidos em `ADMIN_EMAIL` e
+`ADMIN_PASSWORD`. Na primeira inicialização, a API cria esse administrador se
+o e-mail estiver preenchido, a senha tiver pelo menos oito caracteres e ainda
+não existir uma conta ADMIN nem uma conta com esse e-mail. Alterar esses valores
+depois não troca a senha de uma conta já criada.
+
+O Hibernate cria e atualiza as tabelas automaticamente. Para a inicialização
+normal, não é necessário importar manualmente `banco_do_projeto.sql`.
+
+## Parar, reiniciar e apagar os dados
+
+Parar os containers preservando o banco:
 
 ```bash
 docker compose down
 ```
 
-Os dados do MySQL ficam no volume `mysql_data` e são preservados ao executar
-`docker compose down`. Para apagar também o banco e começar do zero:
+Iniciar novamente:
+
+```bash
+docker compose up -d
+```
+
+Os dados do MySQL ficam no volume `mysql_data` e são mantidos por
+`docker compose down`. Para apagar o banco e começar do zero:
 
 ```bash
 docker compose down -v
 ```
 
-> O comando acima remove permanentemente os dados armazenados nos volumes do
-> projeto.
+> **Atenção:** `docker compose down -v` apaga permanentemente os dados do banco
+> armazenados nos volumes do projeto. Use-o somente se realmente quiser
+> reinicializar o banco. Se alterar as variáveis do MySQL após a criação do
+> volume, elas não reconfiguram automaticamente o banco já existente.
 
-## Executar o frontend localmente
+## Executar frontend e API localmente
 
-O frontend consulta a API pelo proxy `/api`. Inicie a API e o banco antes de
-usar login e os cadastros integrados. Para executar com o servidor de
-desenvolvimento do Vite:
+Use esta opção para desenvolver sem executar todos os serviços em containers.
+São necessários:
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+- Docker com Compose v2, para executar o MySQL;
+- JDK 21, para executar a API;
+- Node.js 22 ou superior e npm, para executar o frontend.
 
-Acesse http://localhost:5173.
+### 1. Configure o `.env`
 
-Para gerar e testar o build de produção:
+Siga os passos de criação e configuração do `.env` da seção anterior.
 
-```bash
-npm run build
-npm run preview
-```
+### 2. Inicie o banco de dados
 
-## Executar a API localmente
-
-O modo mais simples de disponibilizar o banco é iniciar apenas o serviço
-MySQL pelo Compose:
+Na raiz do projeto:
 
 ```bash
 docker compose up -d database
 ```
 
-Em outro terminal, execute a API:
+O banco fica disponível em `localhost:3306`. Aguarde o container ficar
+saudável antes de iniciar a API:
+
+```bash
+docker compose ps
+```
+
+### 3. Inicie a API
+
+Em Linux/macOS/Git Bash, na raiz do projeto:
 
 ```bash
 set -a
@@ -156,11 +196,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Ao executar a API diretamente no computador, o endereço padrão do banco é
-`localhost:3306`. No Docker Compose, o serviço configura o endereço interno
-`database:3306` automaticamente.
-
-No Windows, use:
+No Windows PowerShell, na raiz do projeto:
 
 ```powershell
 Get-Content .env | ForEach-Object {
@@ -168,40 +204,73 @@ Get-Content .env | ForEach-Object {
     [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
   }
 }
-cd backend
+Set-Location backend
 .\mvnw.cmd spring-boot:run
 ```
 
-A API ficará disponível em http://localhost:8080. O arquivo `.env` da raiz
-precisa estar configurado antes de iniciar o banco; as variáveis também devem
-ser exportadas no terminal que inicia a API.
+Mantenha esse terminal aberto. A API estará disponível em
+http://localhost:8080.
 
-Para executar os testes da API:
+### 4. Inicie o frontend
+
+Abra outro terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Acesse http://localhost:5173. O servidor Vite encaminha as chamadas `/api` para
+a API em `localhost:8080`.
+
+## Testes e build
+
+Os testes da API usam um banco H2 em memória; não é necessário iniciar o MySQL
+para executá-los.
+
+Linux/macOS:
 
 ```bash
 cd backend
 ./mvnw test
 ```
 
+Windows PowerShell:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
+
+Para compilar o frontend:
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+## Funcionalidades
+
+- Login e criação de contas com autenticação JWT.
+- Cadastro e gerenciamento de beneficiários, doadores e tipos de beneficiário,
+  conforme as permissões de cada perfil.
+- Cadastro de itens, consulta de solicitações e acompanhamento de entregas.
+- Doadores podem consultar os pedidos relacionados aos próprios itens; a tela
+  mostra os detalhes da solicitação, não uma conversa por mensagens.
+- Relatórios resumidos para o perfil ADMIN.
+
 ## Estrutura do projeto
 
 ```text
 .
-├── backend/              # API Spring Boot
+├── backend/              # API Spring Boot e testes
 ├── frontend/             # Aplicação React
 ├── banco_do_projeto.sql  # Script SQL do projeto
 ├── docker-compose.yaml   # Frontend, API e MySQL
 └── .env_example          # Modelo das variáveis de ambiente
 ```
-
-## Funcionalidades do frontend
-
-- Login e criação de conta pela API, com sessão JWT.
-- CRUD de beneficiários, doadores e tipos de beneficiário conforme os
-  endpoints disponíveis no backend. A remoção usa a desativação lógica da API.
-- Itens (com filtros e status), solicitações, aprovação, conclusão de entrega,
-  doações efetivadas e relatório resumido, todos integrados à API.
-- Interface responsiva. As telas não exibem cadastros fictícios.
 
 ## Equipe
 
