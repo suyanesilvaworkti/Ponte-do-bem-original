@@ -33,4 +33,11 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Long> 
     List<Solicitacao> findByBeneficiarioUsuarioEmailOrderByIdDesc(
             @Param("email") String email
     );
+
+    @EntityGraph(attributePaths = {"beneficiario", "item"})
+    @Query("select s from Solicitacao s join s.item i join i.doador d join d.usuario u "
+            + "where u.email = :email order by s.id desc")
+    List<Solicitacao> findByItemDoadorUsuarioEmailOrderByIdDesc(
+            @Param("email") String email
+    );
 }
