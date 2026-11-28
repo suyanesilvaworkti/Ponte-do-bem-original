@@ -113,6 +113,14 @@ public class SolicitacaoService {
 
     @Transactional(readOnly = true)
     public List<SolicitacaoRespostaDTO> listar(Authentication authentication) {
+        if (isDoador(authentication)) {
+            return solicitacaoRepository
+                    .findByItemDoadorUsuarioEmailOrderByIdDesc(authentication.getName())
+                    .stream()
+                    .map(SolicitacaoRespostaDTO::new)
+                    .toList();
+        }
+
         if (!isAdmin(authentication)) {
             return solicitacaoRepository
                     .findByBeneficiarioUsuarioEmailOrderByIdDesc(authentication.getName())
@@ -264,5 +272,10 @@ public class SolicitacaoService {
     private boolean isAdmin(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private boolean isDoador(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_DOADOR"));
     }
 }
