@@ -462,6 +462,64 @@ class FluxosCadastroESolicitacaoTests {
     }
 
     @Test
+    void doadorVeSomenteSolicitacoesDosPropriosItensEmModoSomenteLeitura() throws Exception {
+        UsuarioCadastroDTO cadastroDoador = usuarioDTO(
+                "Doador proprietário", "doador.proprietario@test.local", "senha-segura-10"
+        );
+        usuarioService.cadastrarUsuario(cadastroDoador, PerfilUsuario.DOADOR);
+        Doador doador = doadorRepository.findByAtivoTrue().stream()
+                .filter(pessoa -> pessoa.getEmail().equals(cadastroDoador.getEmail()))
+                .findFirst()
+                .orElseThrow();
+        Doador outroDoador = doadorRepository.save(
+                new Doador("Outro proprietário", null, "outro.proprietario@test.local", null)
+        );
+        UsuarioCadastroDTO cadastroBeneficiario = usuarioDTO(
+                "Beneficiária da solicitação", "beneficiaria.doador@test.local", "senha-segura-11"
+        );
+        usuarioService.cadastrarUsuario(cadastroBeneficiario);
+        String tokenBeneficiario = login(
+                cadastroBeneficiario.getEmail(),
+                cadastroBeneficiario.getSenha()
+        );
+        ItemDoacao itemProprio = itemDoacaoRepository.save(new ItemDoacao(
+                "Item do doador", CategoriaItem.ALIMENTOS, "", EstadoConservacao.NOVO, 2, doador
+        ));
+        ItemDoacao itemAlheio = itemDoacaoRepository.save(new ItemDoacao(
+                "Item de outro doador", CategoriaItem.ALIMENTOS, "", EstadoConservacao.NOVO, 2, outroDoador
+        ));
+        String pedidoProprio = """
+                {"itemId":%d,"quantidadeSolicitada":1,"justificativa":"Pedido para item próprio."}
+                """.formatted(itemProprio.getId());
+        String pedidoAlheio = """
+                {"itemId":%d,"quantidadeSolicitada":1,"justificativa":"Pedido para item alheio."}
+                """.formatted(itemAlheio.getId());
+        mockMvc.perform(post("/api/solicitacoes")
+                        .header("Authorization", bearer(tokenBeneficiario))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(pedidoProprio))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/solicitacoes")
+                        .header("Authorization", bearer(tokenBeneficiario))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(pedidoAlheio))
+                .andExpect(status().isCreated());
+
+        String tokenDoador = login(cadastroDoador.getEmail(), cadastroDoador.getSenha());
+        mockMvc.perform(get("/api/solicitacoes")
+                        .header("Authorization", bearer(tokenDoador)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].itemNome").value("Item do doador"))
+                .andExpect(jsonPath("$[0].beneficiarioNome").value("Beneficiária da solicitação"));
+        mockMvc.perform(post("/api/solicitacoes")
+                        .header("Authorization", bearer(tokenDoador))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(pedidoProprio))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void doadorListaEAlteraSomenteOsPropriosItens() throws Exception {
         UsuarioCadastroDTO cadastro = usuarioDTO(
                 "Nina Doadora", "nina.itens@test.local", "senha-segura-9"
