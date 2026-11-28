@@ -12,6 +12,7 @@ const statusLabels: Record<Solicitacao["status"], string> = {
 
 export function SolicitacaoPage({ perfil }: { perfil: string }) {
   const isAdmin = perfil === "ADMIN";
+  const canCreateRequests = isAdmin || perfil === "BENEFICIARIO";
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
   const [itens, setItens] = useState<ItemDoacao[]>([]);
   const [beneficiarios, setBeneficiarios] = useState<Beneficiary[]>([]);
@@ -30,7 +31,7 @@ export function SolicitacaoPage({ perfil }: { perfil: string }) {
     try {
       const [requests, availableItems] = await Promise.all([
         solicitationsApi.list(),
-        itemDonationsApi.list(),
+        canCreateRequests ? itemDonationsApi.list() : Promise.resolve([]),
       ]);
       setSolicitacoes(requests);
       setItens(availableItems);
@@ -124,16 +125,16 @@ export function SolicitacaoPage({ perfil }: { perfil: string }) {
   }
 
   return <section>
-    <header className="mb-6"><h2 className="text-[23px] font-semibold">Solicitações</h2><p className="mt-1 text-sm text-[#858a80]">{isAdmin ? "Analise os pedidos e informe a decisão ao beneficiário." : "Solicite itens disponíveis e acompanhe o andamento."}</p></header>
+    <header className="mb-6"><h2 className="text-[23px] font-semibold">Solicitações</h2><p className="mt-1 text-sm text-[#858a80]">{isAdmin ? "Analise os pedidos e informe a decisão ao beneficiário." : perfil === "DOADOR" ? "Acompanhe os pedidos feitos para os itens que você doou." : "Solicite itens disponíveis e acompanhe o andamento."}</p></header>
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    <form onSubmit={submit} className="mb-6 grid gap-3 rounded-2xl border bg-white p-5 sm:grid-cols-2">
+    {canCreateRequests && <form onSubmit={submit} className="mb-6 grid gap-3 rounded-2xl border bg-white p-5 sm:grid-cols-2">
       {fieldError && <p role="alert" className="sm:col-span-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">{fieldError}</p>}
       {isAdmin && <select name="beneficiarioId" required defaultValue="" className={inputClass}><option value="" disabled>Beneficiário</option>{beneficiarios.map((person) => <option key={person.id} value={person.id}>{person.nome}</option>)}</select>}
       <select name="itemId" required defaultValue="" className={inputClass}><option value="" disabled>Item disponível</option>{itens.map((item) => <option key={item.id} value={item.id}>{item.nome} · {item.quantidade} disponíveis</option>)}</select>
       <input name="quantidadeSolicitada" type="number" min={1} step={1} required placeholder="Quantidade" className={inputClass}/>
       <textarea name="justificativa" required maxLength={4000} rows={3} placeholder="Justificativa" className={`${inputClass} h-auto py-3 sm:col-span-2`}/>
       <div className="sm:col-span-2"><button disabled={saving} className="rounded-xl bg-[#397248] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Enviando…" : "Enviar solicitação"}</button></div>
-    </form>
+    </form>}
     <div className="overflow-hidden rounded-2xl border bg-white">
       <div className="border-b px-5 py-4 text-sm font-semibold">{solicitacoes.length} solicitações</div>
       {busy ? <p className="p-8 text-sm text-[#858a80]">Carregando…</p> : solicitacoes.length ? solicitacoes.map((item) => <article key={item.id} className="border-b p-4 last:border-0">
